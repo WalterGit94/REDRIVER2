@@ -1,0 +1,75 @@
+name: Build Android ARM64 native library
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - hercules-tanner-jump
+
+permissions:
+  contents: read
+
+jobs:
+  build-arm64:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK and NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK
+        shell: bash
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "ndk;25.2.9519653"
+          echo "ANDROID_NDK_ROOT=$ANDROID_SDK_ROOT/ndk/25.2.9519653" >> "$GITHUB_ENV"
+
+      - name: Download Premake beta1
+        shell: bash
+        run: |
+          curl -L --fail --retry 3 \
+            -o /tmp/premake.tar.gz \
+            https://github.com/premake/premake-core/releases/download/v5.0.0-beta1/premake-5.0.0-beta1-linux.tar.gz
+          mkdir -p "$RUNNER_TEMP/premake"
+          tar -xzf /tmp/premake.tar.gz -C "$RUNNER_TEMP/premake"
+          chmod +x "$RUNNER_TEMP/premake/premake5"
+          echo "$RUNNER_TEMP/premake" >> "$GITHUB_PATH"
+          premake5 --version
+
+      - name: Generate Android makefiles
+        working-directory: src_rebuild
+        run: premake5 androidndk
+
+      - name: Build native library
+        working-directory: src_rebuild
+        env:
+          NDK_PROJECT_PATH: ${{ github.workspace }}/src_rebuild
+          NDK_APPLICATION_MK: ${{ github.workspace }}/src_rebuild/build/REDRIVER2.Application.mk
+        run: |
+          "$ANDROID_NDK_ROOT/ndk-build" \
+            PREMAKE_ANDROIDNDK_CONFIGURATIONS:=Release \
+            PREMAKE_ANDROIDNDK_PLATFORMS:=android-arm64 \
+            V=1 -j2
+
+      - name: Inspect output
+        shell: bash
+        run: |
+          set -eux
+          file src_rebuild/libs/arm64-v8a/*
+          readelf -h src_rebuild/libs/arm64-v8a/*.so | grep -E 'Class|Machine'
+
+      - name: Upload ARM64 native library
+        uses: actions/upload-artifact@v4
+        with:
+          name: driver2-libmain-arm64-${{ github.sha }}
+          path: src_rebuild/libs/arm64-v8a/*.so
+          if-no-files-found: error

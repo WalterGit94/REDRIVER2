@@ -74,12 +74,7 @@
 --
 -- 'uses' api
 --
-
-p.api.register {
-	name = "uses",
-		scope = { "config" },
-		kind = "list:string",
-	}
+	-- uses is built into newer Premake versions
 
 --
 -- 'usage' container

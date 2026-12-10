@@ -56,6 +56,8 @@ void CivPedDoNothing(LPPEDESTRIAN pPed);
 void CivPedWalk(LPPEDESTRIAN pPed);
 void CivPedSit(LPPEDESTRIAN pPed);
 void CivPedJump(LPPEDESTRIAN pPed);
+void SetupTannerJump(LPPEDESTRIAN pPed);
+void TannerPedJump(LPPEDESTRIAN pPed);
 void PedPressButton(LPPEDESTRIAN pPed);
 void TannerSitDown(LPPEDESTRIAN pPed);
 void CopStand(LPPEDESTRIAN pPed);
@@ -1888,6 +1890,40 @@ void CivPedJump(LPPEDESTRIAN pPed)
 	}
 }
 
+// Manual jump for the player-controlled Tanner.  This reuses the existing
+// pedestrian jump motion but returns to Tanner's player state instead of the
+// civilian walk state used by CivPedJump.
+void SetupTannerJump(LPPEDESTRIAN pPed)
+{
+	pPed->frame1 = 0;
+	pPed->speed = 30;
+	pPed->type = PED_ACTION_JUMP;
+	pPed->flags |= 0x10;
+	pPed->fpAgitatedState = TannerPedJump;
+	SetupPedMotionData(pPed);
+}
+
+void TannerPedJump(LPPEDESTRIAN pPed)
+{
+	if (pPed->frame1 == 2)
+		pPed->speed *= 2;
+	else if (pPed->frame1 == 14)
+		pPed->speed /= 2;
+
+	AnimatePed(pPed);
+
+	if (pPed->frame1 > 29)
+	{
+		pPed->frame1 = 0;
+		pPed->speed = 0;
+		pPed->type = PED_ACTION_BACK;
+		pPed->fpRestState = PedDoNothing;
+		pPed->fpAgitatedState = NULL;
+		pPed->flags &= ~0x10;
+		SetupPedMotionData(pPed);
+	}
+}
+
 // [D] [T]
 void SetupCivPedWalk(LPPEDESTRIAN pPed)
 {
@@ -2680,8 +2716,20 @@ void ProcessTannerPad(LPPEDESTRIAN pPed, u_int pad, char PadSteer, char use_anal
 		return;
 	}
 
+	// R1 triggers Tanner's manual jump.  Do not interrupt scripted actions,
+	// entering/exiting vehicles, or a jump that is already in progress.
+	if ((tannerPad & TANNER_PAD_JUMP) &&
+		pPed->type != PED_ACTION_JUMP &&
+		pPed->type != PED_ACTION_GETINCAR &&
+		pPed->type != PED_ACTION_GETOUTCAR &&
+		pPed->type != PED_ACTION_PRESSBUTTON &&
+		pPed->type != PED_ACTION_SIT)
+	{
+		SetupTannerJump(pPed);
+	}
+
 	// do actions
-	if (tannerPad & TANNER_PAD_ACTION)
+	if ((tannerPad & TANNER_PAD_ACTION) && pPed->type != PED_ACTION_JUMP)
 	{
 		if (gTannerActionNeeded)
 		{

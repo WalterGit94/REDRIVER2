@@ -1,6 +1,6 @@
 -- premake5.lua
 
-require "premake_modules/usage"
+require "premake_modules/androidndk"
 require "premake_modules/emscripten"
 require "premake_modules/vscode"
 
@@ -210,9 +210,8 @@ project "REDRIVER2"
         "Game", 
     }
 	
-	uses { 
-		"PsyCross",
-	}
+	links { "PsyCross" }
+	includedirs { "PsyCross/include", "PsyCross/include/psx" }
 
     defines { GAME_REGION }
 	defines { "BUILD_CONFIGURATION_STRING=\"%{cfg.buildcfg}\"" }

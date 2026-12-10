@@ -63,9 +63,3 @@ project "PsyCross"
     --filter { "files:**.c", "files:**.C" }
     --    compileas "C++"
 
-usage "PsyCross"
-	links "PsyCross"
-	includedirs {
-		"PsyCross/include",
-		"PsyCross/include/psx"
-	}
