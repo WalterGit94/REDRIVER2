@@ -43,13 +43,15 @@ jobs:
             https://github.com/premake/premake-core/releases/download/v5.0.0-beta1/premake-5.0.0-beta1-linux.tar.gz
           mkdir -p "$RUNNER_TEMP/premake"
           tar -xzf /tmp/premake.tar.gz -C "$RUNNER_TEMP/premake"
-          chmod +x "$RUNNER_TEMP/premake/premake5"
-          echo "$RUNNER_TEMP/premake" >> "$GITHUB_PATH"
-          premake5 --version
+          PREMAKE_BIN=$(find "$RUNNER_TEMP/premake" -type f -name 'premake5*' -print -quit)
+          test -n "$PREMAKE_BIN"
+          chmod +x "$PREMAKE_BIN"
+          echo "PREMAKE_BIN=$PREMAKE_BIN" >> "$GITHUB_ENV"
+          "$PREMAKE_BIN" --version
 
       - name: Generate Android makefiles
         working-directory: src_rebuild
-        run: premake5 androidndk
+        run: "$PREMAKE_BIN" androidndk
 
       - name: Build native library
         working-directory: src_rebuild
