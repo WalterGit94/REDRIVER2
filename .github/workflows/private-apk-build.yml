@@ -1,6 +1,6 @@
 name: Build Android ARM64 native library
 
-on: [push, workflow_dispatch]
+on: [push, workflow_dispatch, repository_dispatch]
 
 permissions:
   contents: read
