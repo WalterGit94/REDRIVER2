@@ -17,6 +17,20 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
+      - name: Download and verify original APK input
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eux
+          mkdir -p build-input
+          gh release download v0.1 \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern 'Driver2-v0.1-APKVISION.apk' \
+            --dir build-input \
+            --clobber
+          echo 'ca87a399301fa46904ea3f04f13b7119be484838ac7232eaf3b3ef7befef86d2  build-input/Driver2-v0.1-APKVISION.apk' \
+            | sha256sum --check -
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
