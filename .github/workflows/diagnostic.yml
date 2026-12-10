@@ -1,0 +1,11 @@
+name: Actions diagnostic
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "GitHub Actions runner is available"
