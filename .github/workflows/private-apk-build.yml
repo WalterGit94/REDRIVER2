@@ -1,15 +1,15 @@
-name: Private real APK build
+name: Private APK input test
 
 on:
   push:
-    branches: [hercules-tanner-jump]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  build-real-apk:
+  verify-apk:
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -28,45 +28,3 @@ jobs:
             --clobber
           echo 'ca87a399301fa46904ea3f04f13b7119be484838ac7232eaf3b3ef7befef86d2  build-input/Driver2-v0.1-APKVISION.apk' \
             | sha256sum --check -
-
-      - name: Patch Tanner civilian palettes
-        run: |
-          set -eux
-          mkdir -p build/unpacked build/levels-patched
-          unzip -q build-input/Driver2-v0.1-APKVISION.apk -d build/unpacked
-          python3 tools/patch_tanner_civ_palettes.py \
-            --input-dir build/unpacked/assets/DRIVER2/LEVELS \
-            --output-dir build/levels-patched
-          for city in CHICAGO HAVANA RIO VEGAS; do
-            cp "build/levels-patched/$city.LEV" "build/unpacked/assets/DRIVER2/LEVELS/$city.LEV"
-          done
-
-      - name: Repack and align modified APK
-        run: |
-          set -eux
-          (cd build/unpacked && zip -0 -q -r ../Driver2-hercules-unaligned.apk .)
-          ZIPALIGN="$(find "$ANDROID_HOME/build-tools" -name zipalign -type f | sort -V | tail -1)"
-          "$ZIPALIGN" -f -p 4 build/Driver2-hercules-unaligned.apk build/Driver2-hercules-aligned.apk
-
-      - name: Sign and verify modified APK
-        run: |
-          set -eux
-          keytool -genkeypair -v -keystore build/test-release.jks \
-            -storepass android -keypass android -alias driver2 \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -dname 'CN=Driver2 Hercules Test, O=Private Build, C=US'
-          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)"
-          "$APKSIGNER" sign --ks build/test-release.jks --ks-pass pass:android \
-            --key-pass pass:android --out build/Driver2-hercules.apk \
-            build/Driver2-hercules-aligned.apk
-          "$APKSIGNER" verify --verbose build/Driver2-hercules.apk
-          sha256sum build/Driver2-hercules.apk | tee build/Driver2-hercules.apk.sha256
-
-      - name: Upload private modified APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: Driver2-hercules-palette-test
-          path: |
-            build/Driver2-hercules.apk
-            build/Driver2-hercules.apk.sha256
-          retention-days: 7
