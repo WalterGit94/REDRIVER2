@@ -1,11 +1,6 @@
 name: Build Android ARM64 native library
 
-on:
-  workflow_dispatch:
-  push:
-    branches:
-      - main
-      - hercules-tanner-jump
+on: [push, workflow_dispatch]
 
 permissions:
   contents: read
